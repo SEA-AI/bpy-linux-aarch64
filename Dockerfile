@@ -6,6 +6,8 @@ FROM rockylinux/rockylinux:8
 ARG BLENDER_TAG
 # From the tag's buildbot config, e.g. 12.9.1.
 ARG CUDA_VERSION
+# Other CUDA toolkits the tag's buildbot installs (5.3+), e.g. 12.9.1.
+ARG CUDA_EXTRA_VERSIONS
 
 # The setup script pins its own CUDA; buildbot compiles with the one
 # its config names, so install that one instead.
@@ -14,6 +16,9 @@ RUN curl -fsSL -o /tmp/setup.sh \
     && CUDA_DASH="$(echo "${CUDA_VERSION}" | cut -d. -f1,2 | tr . -)" \
     && sed -i -E "s/(cuda-\*-|cuda-toolkit-)[0-9]+-[0-9]+/\1${CUDA_DASH}/g" /tmp/setup.sh \
     && bash /tmp/setup.sh \
+    && for v in ${CUDA_EXTRA_VERSIONS}; do \
+           dnf -y install "cuda-toolkit-$(echo "$v" | cut -d. -f1,2 | tr . -)" || exit 1; \
+       done \
     && dnf clean all && rm -rf /var/cache/dnf /tmp/setup.sh
 
 COPY scripts/build-wheel.sh /usr/local/bin/build-wheel.sh
