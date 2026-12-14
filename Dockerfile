@@ -4,11 +4,11 @@
 FROM rockylinux/rockylinux:8
 
 ARG BLENDER_TAG
-# From the tag's pipeline_config.yaml, e.g. 12.9.1.
+# From the tag's buildbot config, e.g. 12.9.1.
 ARG CUDA_VERSION
 
 # The setup script pins its own CUDA; buildbot compiles with the one
-# pipeline_config.yaml names, so install that one instead.
+# its config names, so install that one instead.
 RUN curl -fsSL -o /tmp/setup.sh \
         "https://raw.githubusercontent.com/blender/blender/${BLENDER_TAG}/build_files/build_environment/linux/linux_rocky8_setup.sh" \
     && CUDA_DASH="$(echo "${CUDA_VERSION}" | cut -d. -f1,2 | tr . -)" \

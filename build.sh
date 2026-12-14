@@ -13,11 +13,20 @@ WORK_DIR=${WORK_DIR:-$PWD/work}
 
 [ "$(uname -m)" = aarch64 ] || { echo "Run on an aarch64 host (or a GitHub ubuntu-24.04-arm runner)." >&2; exit 1; }
 
-# Toolchain versions, from the file Blender's buildbot reads for this tag.
-config=$(curl -fsSL "https://raw.githubusercontent.com/blender/blender/${BLENDER_TAG}/build_files/config/pipeline_config.yaml")
-yaml_version() { awk -v key="$1:" '$1==key{f=1;next} f&&$1=="version:"{gsub(/[^0-9.]/,"",$2);print $2;exit}' <<<"$config"; }
-CUDA_VERSION=$(yaml_version cuda12)
-OPTIX_VERSION=$(yaml_version optix)
+# Toolchain versions, from the file Blender's buildbot reads for this tag:
+# blender_version.cmake from 5.3, pipeline_config.yaml before.
+files=https://raw.githubusercontent.com/blender/blender/${BLENDER_TAG}/build_files
+if config=$(curl -fsSL "$files/buildbot/config/blender_version.cmake" 2>/dev/null); then
+    cmake_var() { sed -nE "s/^set\($1 +([^ )]+)\)/\1/p" <<<"$config"; }
+    CUDA_VERSION=$(cmake_var "CUDA$(cmake_var DEFAULT_CUDA_MAJOR_VERSION)_VERSION")
+    OPTIX_VERSION=$(cmake_var OPTIX_VERSION)
+else
+    config=$(curl -fsSL "$files/config/pipeline_config.yaml")
+    yaml_version() { awk -v key="$1:" '$1==key{f=1;next} f&&$1=="version:"{gsub(/[^0-9.]/,"",$2);print $2;exit}' <<<"$config"; }
+    CUDA_VERSION=$(yaml_version cuda12)
+    OPTIX_VERSION=$(yaml_version optix)
+fi
+[ -n "$CUDA_VERSION" ] && [ -n "$OPTIX_VERSION" ] || { echo "No CUDA or OptiX version found for ${BLENDER_TAG}." >&2; exit 1; }
 
 # lib-linux_arm64 has no submodule pin in Blender's tags, unlike x64. Its
 # release branch head is what Blender's arm64 maintainers ship for the series.
