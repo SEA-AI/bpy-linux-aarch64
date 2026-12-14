@@ -59,21 +59,20 @@ The build environment (Rocky 8), CUDA and OptiX versions, CMake presets and whee
 | **OptiX** | NVIDIA's SDK installer | Headers from [NVIDIA/optix-dev](https://github.com/NVIDIA/optix-dev); NVIDIA ships no Linux aarch64 installer |
 | **GPU backends** | CUDA, OptiX, HIP, oneAPI | CUDA and OptiX; AMD and Intel ship no Linux aarch64 toolchains |
 | **CUDA kernels** | x86 desktop GPUs | `sm_87`, `sm_90`, `sm_100`, `sm_120`, `sm_121`, PTX `compute_87` ([versions.env](versions.env)) |
-| **Source** | the tag | the tag plus [patches/](patches), with a local version such as `+patch.1` |
+| **Source** | the tag | the tag plus [patches/](patches), if any, with a local version such as `+patch.1` |
 
 ## Patches
 
-| Patch | Bug | Upstream |
-|---|---|---|
-| [cycles-node-refcount-atomic](patches/cycles-node-refcount-atomic.patch) | Parallel mesh sync loses updates to shader reference counts; a shader that reaches zero renders black for the rest of a persistent-data session. | [#166795](https://projects.blender.org/blender/blender/issues/166795) |
+None. 5.2 wheels carry `+patch.1`: atomic Cycles shader reference counts ([#166795](https://projects.blender.org/blender/blender/issues/166795)), which Blender ships from 5.3.
 
 ## Publish
 
 After `./build.sh`, write each wheel's metadata beside it and release both:
 
 ```bash
-tag=v5.2.4
-version=${tag#v}+$(. ./versions.env; echo "$LOCAL_VERSION")
+tag=v5.3.1
+local=$(. ./versions.env; echo "$LOCAL_VERSION")
+version=${tag#v}${local:++$local}
 uvx ghr-pypi extract-meta work/dist/
 gh release create "v$version" work/dist/bpy-"$version"-*.whl work/dist/bpy-"$version"-*.whl.metadata \
     --title "bpy $version" --notes-file "work/dist/$tag.buildinfo"

@@ -7,7 +7,8 @@
 # /work persists between runs: sources, libraries and object files are reused.
 set -euo pipefail
 
-: "${BLENDER_TAG:?}" "${LIB_BRANCH:?}" "${LIB_COMMIT:?}" "${CUDA_VERSION:?}" "${OPTIX_VERSION:?}" "${CUDA_ARCHS:?}" "${LOCAL_VERSION:?}"
+: "${BLENDER_TAG:?}" "${LIB_BRANCH:?}" "${LIB_COMMIT:?}" "${CUDA_VERSION:?}" "${OPTIX_VERSION:?}" "${CUDA_ARCHS:?}"
+LOCAL_VERSION=${LOCAL_VERSION:-}
 SRC=/work/blender
 BUILD=/work/build/$BLENDER_TAG
 INSTALL=/work/install/$BLENDER_TAG
@@ -91,9 +92,11 @@ PY=$(ls "$LIB"/python/bin/python3.* | grep -E 'python3\.[0-9]+$' | head -1)
 /work/wheel-env/bin/pip install -q setuptools wheel
 mkdir -p "$DIST"
 # ARM: the local version marks the patched build.
-sed -i "s/version=blender_version_str,/version=blender_version_str + \"+${LOCAL_VERSION}\",/" \
-    "$SRC/build_files/utils/make_bpy_wheel.py"
-grep -q "+${LOCAL_VERSION}" "$SRC/build_files/utils/make_bpy_wheel.py"
+if [ -n "$LOCAL_VERSION" ]; then
+    sed -i "s/version=blender_version_str,/version=blender_version_str + \"+${LOCAL_VERSION}\",/" \
+        "$SRC/build_files/utils/make_bpy_wheel.py"
+    grep -q "+${LOCAL_VERSION}" "$SRC/build_files/utils/make_bpy_wheel.py"
+fi
 /work/wheel-env/bin/python "$SRC/build_files/utils/make_bpy_wheel.py" "$INSTALL" \
     --build-dir "$BUILD" --output-dir "$DIST"
 
