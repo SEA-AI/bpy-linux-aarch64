@@ -63,7 +63,7 @@ The build environment (Rocky 8), CUDA and OptiX versions, CMake presets and whee
 
 ## Patches
 
-None. 5.2 wheels carry `+patch.1`: atomic Cycles shader reference counts ([#166795](https://projects.blender.org/blender/blender/issues/166795)), which Blender ships from 5.3.
+None. 5.2 wheels carry `+patch.1`: atomic Cycles shader reference counts ([#166795](https://projects.blender.org/blender/blender/issues/166795)), which Blender ships from 5.3.1 (fe0ba04ef1).
 
 ## Publish
 
