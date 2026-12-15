@@ -24,6 +24,15 @@ RUN curl -fsSL -o /tmp/setup.sh \
     && dnf -y install dbus-devel \
     && dnf clean all && rm -rf /var/cache/dnf /tmp/setup.sh
 
+# Rocky 8's ninja (1.8) rejects 5.3's multi-output rules with depfiles,
+# which need 1.10; buildbot builds with Ninja too, so install a current one.
+ARG NINJA_VERSION=1.13.2
+RUN curl -fsSL -o /tmp/ninja.zip \
+        "https://github.com/ninja-build/ninja/releases/download/v${NINJA_VERSION}/ninja-linux-aarch64.zip" \
+    && python3 -m zipfile -e /tmp/ninja.zip /usr/local/bin \
+    && chmod +x /usr/local/bin/ninja && rm /tmp/ninja.zip \
+    && ninja --version
+
 COPY scripts/build-wheel.sh /usr/local/bin/build-wheel.sh
 COPY cmake/linux_aarch64.cmake /opt/bpy/linux_aarch64.cmake
 COPY patches/ /opt/bpy/patches/
