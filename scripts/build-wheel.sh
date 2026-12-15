@@ -70,6 +70,8 @@ for v in $(pins HIP_VERSION); do mkdir -p "$TOOLKITS/rocm-$v"; done
 for v in $(pins DLSS_VERSION); do mkdir -p "$TOOLKITS/dlss-sdk-$v"; done
 
 # compile.py: clean_directories, cmake_configure
+# ARM: buildbot uses Ninja; Rocky 8's ninja 1.8 rejects 5.3's multi-output
+# rules with depfiles (needs 1.10), so use Makefiles.
 stage "Configure (CUDA ${CUDA_VERSION}: ${CUDA_ARCHS})"
 rm -rf "$INSTALL" "$BUILD/CMakeCache.txt" "$BUILD/tests" "$BUILD"/source/creator/buildinfo.h*
 mkdir -p "$BUILD"
@@ -79,7 +81,7 @@ cmake -S "$SRC" -B "$BUILD" \
     -C "$SRC/build_files/buildbot/config/blender_linux.cmake" \
     -C "$SRC/build_files/cmake/config/bpy_module.cmake" \
     -DWITH_INSTALL_PORTABLE=ON \
-    -G Ninja \
+    -G "Unix Makefiles" \
     -C /opt/bpy/linux_aarch64.cmake \
     -DCMAKE_BUILD_TYPE:STRING=Release \
     -DCMAKE_INSTALL_PREFIX="$INSTALL" \
@@ -95,7 +97,7 @@ cmake -S "$SRC" -B "$BUILD" \
 
 # compile.py: cmake_build with install
 stage "Build (${JOBS} jobs)"
-cmake --build "$BUILD" --config Release --parallel "$JOBS" --target install -- -k 50
+cmake --build "$BUILD" --config Release --parallel "$JOBS" --target install -- -k
 
 # pack.py: pack_python_module. The worker's Python has setuptools; Rocky 8's
 # 3.6 is too old for make_bpy_wheel.py, so use the Python the libraries ship.
