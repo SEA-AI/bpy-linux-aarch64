@@ -7,7 +7,8 @@
 # /work persists between runs: sources, libraries and object files are reused.
 set -euo pipefail
 
-: "${BLENDER_TAG:?}" "${LIB_BRANCH:?}" "${LIB_COMMIT:?}" "${CUDA_VERSION:?}" "${OPTIX_VERSION:?}" "${CUDA_ARCHS:?}" "${LOCAL_VERSION:?}"
+: "${BLENDER_TAG:?}" "${LIB_BRANCH:?}" "${LIB_COMMIT:?}" "${CUDA_VERSION:?}" "${OPTIX_VERSION:?}" "${CUDA_ARCHS:?}"
+LOCAL_VERSION=${LOCAL_VERSION:-}
 SRC=/work/blender
 BUILD=/work/build/$BLENDER_TAG
 INSTALL=/work/install/$BLENDER_TAG
@@ -57,11 +58,24 @@ fi
 git -C "$OPTIX" fetch --tags origin
 git -C "$OPTIX" checkout -q "v${OPTIX_VERSION}"
 
+# ARM: from 5.3, blender_linux.cmake asserts that each buildbot toolkit exists
+# under BUILDBOT_*_TOOLKITS_ROOT_DIR. Point them at links to ours; HIP and
+# DLSS, off on ARM, get empty stand-ins.
+TOOLKITS=/work/toolkits
+rm -rf "$TOOLKITS" && mkdir -p "$TOOLKITS"
+ln -s /usr/local/cuda-[0-9]* "$TOOLKITS/"
+ln -s "$OPTIX" "$TOOLKITS/optix-sdk-${OPTIX_VERSION}"
+pins() { sed -nE "s/^ *set\($1 +([^ )]+)\)/\1/p" "$SRC/build_files/buildbot/config/blender_version.cmake" 2>/dev/null; }
+for v in $(pins HIP_VERSION); do mkdir -p "$TOOLKITS/rocm-$v"; done
+for v in $(pins DLSS_VERSION); do mkdir -p "$TOOLKITS/dlss-sdk-$v"; done
+
 # compile.py: clean_directories, cmake_configure
 stage "Configure (CUDA ${CUDA_VERSION}: ${CUDA_ARCHS})"
 rm -rf "$INSTALL" "$BUILD/CMakeCache.txt" "$BUILD/tests" "$BUILD"/source/creator/buildinfo.h*
 mkdir -p "$BUILD"
 cmake -S "$SRC" -B "$BUILD" \
+    -DBUILDBOT_CUDA_TOOLKITS_ROOT_DIR="$TOOLKITS" -DBUILDBOT_OPTIX_TOOLKITS_ROOT_DIR="$TOOLKITS" \
+    -DBUILDBOT_HIP_TOOLKITS_ROOT_DIR="$TOOLKITS" -DBUILDBOT_DLSS_TOOLKITS_ROOT_DIR="$TOOLKITS" \
     -C "$SRC/build_files/buildbot/config/blender_linux.cmake" \
     -C "$SRC/build_files/cmake/config/bpy_module.cmake" \
     -DWITH_INSTALL_PORTABLE=ON \
@@ -91,9 +105,11 @@ PY=$(ls "$LIB"/python/bin/python3.* | grep -E 'python3\.[0-9]+$' | head -1)
 /work/wheel-env/bin/pip install -q setuptools wheel
 mkdir -p "$DIST"
 # ARM: the local version marks the patched build.
-sed -i "s/version=blender_version_str,/version=blender_version_str + \"+${LOCAL_VERSION}\",/" \
-    "$SRC/build_files/utils/make_bpy_wheel.py"
-grep -q "+${LOCAL_VERSION}" "$SRC/build_files/utils/make_bpy_wheel.py"
+if [ -n "$LOCAL_VERSION" ]; then
+    sed -i "s/version=blender_version_str,/version=blender_version_str + \"+${LOCAL_VERSION}\",/" \
+        "$SRC/build_files/utils/make_bpy_wheel.py"
+    grep -q "+${LOCAL_VERSION}" "$SRC/build_files/utils/make_bpy_wheel.py"
+fi
 /work/wheel-env/bin/python "$SRC/build_files/utils/make_bpy_wheel.py" "$INSTALL" \
     --build-dir "$BUILD" --output-dir "$DIST"
 
@@ -106,6 +122,7 @@ PATCHES="$(cd /opt/bpy/patches && echo *.patch)"
 LIB_BRANCH=${LIB_BRANCH}
 LIB_COMMIT=${LIB_COMMIT}
 CUDA_VERSION=${CUDA_VERSION}
+CUDA_EXTRA_VERSIONS="${CUDA_EXTRA_VERSIONS:-}"
 NVCC_VERSION=$("$CUDA/bin/nvcc" --version | sed -n 's/.*release .*, V\([0-9.]*\).*/\1/p')
 OPTIX_VERSION=${OPTIX_VERSION}
 CUDA_ARCHS="${CUDA_ARCHS}"
