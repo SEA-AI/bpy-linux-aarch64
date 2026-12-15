@@ -10,7 +10,7 @@ ARG CUDA_VERSION
 ARG CUDA_EXTRA_VERSIONS
 
 # dbus-devel: 5.3 reads desktop settings over D-Bus and needs its headers;
-# buildbot workers have them, the setup script does not install them.
+# the setup script does not install them.
 # The setup script pins its own CUDA; buildbot compiles with the one
 # its config names, so install that one instead.
 RUN curl -fsSL -o /tmp/setup.sh \
