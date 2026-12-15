@@ -9,6 +9,8 @@ ARG CUDA_VERSION
 # Other CUDA toolkits the tag's buildbot installs (5.3+), e.g. 12.9.1.
 ARG CUDA_EXTRA_VERSIONS
 
+# dbus-devel: 5.3 reads desktop settings over D-Bus and needs its headers;
+# buildbot workers have them, the setup script does not install them.
 # The setup script pins its own CUDA; buildbot compiles with the one
 # its config names, so install that one instead.
 RUN curl -fsSL -o /tmp/setup.sh \
@@ -19,6 +21,7 @@ RUN curl -fsSL -o /tmp/setup.sh \
     && for v in ${CUDA_EXTRA_VERSIONS}; do \
            dnf -y install "cuda-toolkit-$(echo "$v" | cut -d. -f1,2 | tr . -)" || exit 1; \
        done \
+    && dnf -y install dbus-devel \
     && dnf clean all && rm -rf /var/cache/dnf /tmp/setup.sh
 
 COPY scripts/build-wheel.sh /usr/local/bin/build-wheel.sh
